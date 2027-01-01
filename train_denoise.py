@@ -20,9 +20,11 @@ def train(dataloaders, model, loss_fn, optimizer, epochs, device, batch_size = 1
     train_loss_array = []
     test_loss_array = [] 
 
-    num_train_imgs = 0
+    
 
     for epoch in range(epochs):
+        
+        num_train_imgs = 0
         model.train()
         train_loss = 0.0
         test_loss = 0.0
@@ -49,7 +51,7 @@ def train(dataloaders, model, loss_fn, optimizer, epochs, device, batch_size = 1
             loss.backward()
             optimizer.step()
 
-            train_loss += loss.item()
+            train_loss += loss.item() * shapes[0]
             
             print(f"Epoch {epoch} - Batch: {i}/{len(train_dataloader) -1 }")
 

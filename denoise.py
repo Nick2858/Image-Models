@@ -75,7 +75,7 @@ if __name__ == "__main__":
     
     train_dl, test_dl = load_data(img_dir,train_size=train_size, transform=transform, seed=42)
     
-    print(summary(model, input_size=(1, 3, 224, 224)))
+    summary(model, input_size=(1, 3, 224, 224))
     optimizer = optim.Adam(model.parameters(), lr=lr, eps=eps)
 
     hist = train(model=model,dataloaders=(train_dl, test_dl), loss_fn=loss_fn, optimizer=optimizer, epochs=2,device=device)
