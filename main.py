@@ -5,25 +5,61 @@ from torchinfo import summary
 from train_denoise import train
 from torchvision import transforms
 from torch import optim
-from preprocessing import preprocess, cropper, grid, load_data, postprocess
+from preprocessing import preprocess, cropper, decropper, grid, load_data, postprocess
 from denoise import UNetDenoise
 import cv2
+from train_denoise import noisify
+import numpy as np
+from PIL import Image
+import matplotlib.pyplot as plt
 
-path = r"images/0/c3wallpaper.jpg"
+device = 'cuda:0' if torch.cuda.is_available() else 'cpu'
 
-img = cv2.imread(path)
+path = r"WIN_20270101_04_50_25_Pro.jpg" # #"images/0/DSC09524.jpg""images\0\DSC09791.jpg""DSC02894.jpg""DSC07130.jpg"
+original = Image.open(path)
+#img = np.array(original.resize((889, 500), Image.Resampling.LANCZOS).convert("RGB"))
+img = np.array(original)
+chw = np.transpose(img, (2, 0, 1))
+print(chw.shape)
+crops = cropper(chw, 224, 224, keep_shape=True)
+
+
 print("loading model")
-model = UNetDenoise()
+
+model = UNetDenoise().to(device)
 state_dict = torch.load("model_weights.pth", weights_only=True)
 model.load_state_dict(state_dict)
 model.eval()
+# x = preprocess(img).to(device)
 
 
+output_crops = []
 print("calculating denoise")
 with torch.no_grad():
-    pred = model(preprocess(img))
-img2 = postprocess(pred=pred, img=img)
+    for im_list in crops:
+        crop_row = []
+        for crop in im_list:
+            x = preprocess(np.transpose(crop, (1, 2, 0))).to(device)
+            pred = model(x)
+            pred = torch.clamp(pred, 0., 1.)
+            img2 = postprocess(pred=pred, img=img)
+            crop_row.append(img2)
 
-cv2.imshow("post_proc", img2)
-cv2.waitKey(0)
-cv2.destroyAllWindows()
+        output_crops.append(crop_row)
+
+output_img = decropper(output_crops, img.shape[0], img.shape[1])
+print(output_img.shape)
+denoised = Image.fromarray(output_img)
+
+
+plt.figure("Original Image")
+plt.imshow(original)
+plt.title("Original")
+plt.axis("off")  
+
+plt.figure("D1 Image")
+plt.imshow(denoised)
+plt.title("D1")
+plt.axis("off")  
+
+plt.show()
